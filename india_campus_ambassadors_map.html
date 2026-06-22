@@ -1,0 +1,264 @@
+
+<div style="position:relative; padding: 1rem 0;">
+  <h2 class="sr-only">India map showing HridayAmrit Campus Ambassadors by state</h2>
+
+  <!-- Summary cards -->
+  <div style="display:flex; gap:16px; margin-bottom:16px; flex-wrap:wrap;">
+    <div style="background:var(--color-background-secondary); border-radius:var(--border-radius-md); padding:12px 20px; flex:1; min-width:120px;">
+      <div style="font-size:12px; color:var(--color-text-secondary); margin-bottom:4px;">Total ambassadors</div>
+      <div style="font-size:24px; font-weight:500; color:var(--color-text-primary);">51</div>
+    </div>
+    <div style="background:var(--color-background-secondary); border-radius:var(--border-radius-md); padding:12px 20px; flex:1; min-width:120px;">
+      <div style="font-size:12px; color:var(--color-text-secondary); margin-bottom:4px;">Medical colleges</div>
+      <div style="font-size:24px; font-weight:500; color:var(--color-text-primary);">45</div>
+    </div>
+    <div style="background:var(--color-background-secondary); border-radius:var(--border-radius-md); padding:12px 20px; flex:1; min-width:120px;">
+      <div style="font-size:12px; color:var(--color-text-secondary); margin-bottom:4px;">States covered</div>
+      <div style="font-size:24px; font-weight:500; color:var(--color-text-primary);">17</div>
+    </div>
+  </div>
+
+  <!-- Legend -->
+  <div style="display:flex; gap:8px; align-items:center; margin-bottom:12px; font-size:12px; color:var(--color-text-secondary);">
+    <span>Fewer colleges</span>
+    <span style="display:inline-flex; gap:2px;">
+      <span style="width:18px;height:14px;background:#dbeafe;border-radius:2px;"></span>
+      <span style="width:18px;height:14px;background:#93c5fd;border-radius:2px;"></span>
+      <span style="width:18px;height:14px;background:#3b82f6;border-radius:2px;"></span>
+      <span style="width:18px;height:14px;background:#1d4ed8;border-radius:2px;"></span>
+      <span style="width:18px;height:14px;background:#1e3a8a;border-radius:2px;"></span>
+    </span>
+    <span>More colleges</span>
+  </div>
+
+  <div id="map-container" style="width:100%; position:relative; min-height:520px;"></div>
+
+  <!-- Boundary disclaimer -->
+  <div style="font-size:10px; color:var(--color-text-secondary); margin-top:8px; opacity:0.7; line-height:1.4;">
+    * Map boundaries are indicative and not to scale. The map of India shown here includes the union territories of Jammu &amp; Kashmir and Ladakh.
+  </div>
+
+  <div id="tooltip" style="display:none; position:fixed; z-index:9999; pointer-events:none; max-width:280px; min-width:220px;"></div>
+</div>
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/d3/7.8.5/d3.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/topojson/3.0.2/topojson.min.js"></script>
+<script>
+const ambassadorData = {
+  "Andhra Pradesh": {
+    colleges: ["Guntur Medical College","Rangaraya Medical College","Siddhartha Medical College, Vijayawada"],
+    ambassadors: ["Vijaya Vyshnavi Gadipudi","Naidu Pushpavalli","Bhaskar Kambhapati","Hari Krishna Madamanchi"],
+    cities: ["Guntur","Kakinada","Vijayawada"]
+  },
+  "Assam": {
+    colleges: ["Assam Medical College"],
+    ambassadors: ["Suruj Jyoti Dutta"],
+    cities: ["Dibrugarh"]
+  },
+  "Chhattisgarh": {
+    colleges: ["All India Institute of Medical Sciences, Raipur","Atal Bihari Vajpayee Memorial Medical College","Chandulal Chandrakar Memorial Government Medical College, Durg"],
+    ambassadors: ["Chris Alex Wesley Garapati","Shahdil Khusroo","Aabha Khandelwal"],
+    cities: ["Raipur","Rajnandgaon","Durg"]
+  },
+  "Goa": {
+    colleges: ["Goa Medical College"],
+    ambassadors: ["Ayush Amonkar"],
+    cities: ["Bambolim"]
+  },
+  "Gujarat": {
+    colleges: ["C U Shah Medical College","GMERS Medical College Valsad","GMERS Medical College Sola","Government Medical College Surat","Smt NHL Municipal Medical College","SMIMER","MSU Baroda"],
+    ambassadors: ["Urja Sanghvi","Vansh Varma","Devam Shah","Sneh Sachani","Priyansha Singh","Anjali Patel","Vraj Rangrej"],
+    cities: ["Surendranagar","Valsad","Ahmedabad","Surat","Vadodara"]
+  },
+  "Haryana": {
+    colleges: ["Adesh Medical College & Hospital","ESIC Medical College Faridabad"],
+    ambassadors: ["Hritik Madan","Rohan Arora"],
+    cities: ["Mohri","Faridabad"]
+  },
+  "Karnataka": {
+    colleges: ["Chamarajanagar Institute of Medical Sciences","Karnataka Medical College (KMC-RI)","KLE JGMMMC","Mysore Medical College","Navodaya Medical College","Vydehi Institute of Medical Sciences"],
+    ambassadors: ["Jyothika Venkataswamy Reddy","Chandan C.","TP Niranjan Kumar","Meghana Reddy","Nandipi Vibha Sri","Rhea Konala","Sai Jyanth Potluri"],
+    cities: ["Yadapur","Hubli","Hubballi","Mysore","Raichur","Bengaluru"]
+  },
+  "Madhya Pradesh": {
+    colleges: ["Government Medical College Shahdol"],
+    ambassadors: ["Anish Kumar Dubey"],
+    cities: ["Shahdol"]
+  },
+  "Maharashtra": {
+    colleges: ["Bharati Vidyapeeth Medical College Pune","D.Y. Patil Medical College Kolhapur","SSPM Medical College Sindhudurg","IIMSR Jalna","J.I.I.U.S. IIMSR"],
+    ambassadors: ["Ankita Bhosale","Aditi Agarwal","Sagar Goyal","Sneha Bhopi","Prapti Pawar","Sammer Khan","Taltli Qunut Yasser"],
+    cities: ["Pune","Kolhapur","Sindhudurg","Jalna"]
+  },
+  "Delhi": {
+    colleges: ["Maulana Azad Medical College","University College Of Medical Sciences","VMMC & Safdarjung Hospital"],
+    ambassadors: ["Shantanu Verma","Prahi Dawer","Vikrant"],
+    cities: ["New Delhi"]
+  },
+  "Odisha": {
+    colleges: ["AIIMS Bhubaneswar","Kalinga Institute of Medical Sciences"],
+    ambassadors: ["Shree Rath","Saumya Deora"],
+    cities: ["Bhubaneswar"]
+  },
+  "Bihar": {
+    colleges: ["Employee State Insurance Corporation Medical College, Patna"],
+    ambassadors: ["Yashaswini Suman"],
+    cities: ["Patna"]
+  },
+  "Puducherry": {
+    colleges: ["Indira Gandhi Medical College","JIPMER"],
+    ambassadors: ["V Deepak Prabu","Anirudh Govind"],
+    cities: ["Pondicherry"]
+  },
+  "Punjab": {
+    colleges: ["Dayanand Medical College","Government Medical College Patiala","Punjab Institute of Medical Sciences"],
+    ambassadors: ["Tanisha Sehgal","Naveen Goyal","Mallika Mittal"],
+    cities: ["Ludhiana","Patiala","Jalandhar"]
+  },
+  "Rajasthan": {
+    colleges: ["National Institute of Medical Science & Research","Jaipur National University Institute for Medical Sciences"],
+    ambassadors: ["Rupal Goel","Ishi Agarwal","Kritika Singh"],
+    cities: ["Jaipur"]
+  },
+  "Telangana": {
+    colleges: ["ESIC Medical College & Hospital, Hyderabad"],
+    ambassadors: ["Urvija Padmini Kunapareddy"],
+    cities: ["Sanathnagar/Hyderabad"]
+  }
+};
+
+const isDark = matchMedia('(prefers-color-scheme: dark)').matches;
+const noDataColor = isDark ? '#2a2a2a' : '#f0f0f0';
+const strokeColor = isDark ? '#444' : '#fff';
+
+const blueScale = d3.scaleThreshold()
+  .domain([1, 2, 3, 5, 7])
+  .range(isDark
+    ? ['#1e3a8a','#1d4ed8','#2563eb','#3b82f6','#60a5fa','#93c5fd']
+    : ['#dbeafe','#bfdbfe','#93c5fd','#3b82f6','#1d4ed8','#1e3a8a']);
+
+const container = document.getElementById('map-container');
+const W = container.offsetWidth || 620;
+const H = Math.round(W * 1.05);
+
+const svg = d3.select('#map-container').append('svg')
+  .attr('viewBox', `0 0 ${W} ${H}`)
+  .attr('width', '100%')
+  .style('display','block');
+
+const tooltip = document.getElementById('tooltip');
+
+function showTooltip(evt, stateName) {
+  const data = ambassadorData[stateName];
+  if (!data) return;
+  const count = data.colleges.length;
+  const ambassadorCount = data.ambassadors.length;
+
+  const rows = data.colleges.map((c, i) => `
+    <div style="padding:6px 0; border-bottom:0.5px solid ${isDark ? 'rgba(255,255,255,0.08)' : 'rgba(0,0,0,0.08)'}; font-size:12px; color:${isDark ? '#e2e8f0' : '#1e293b'};">
+      <div style="font-weight:500; margin-bottom:1px;">${c}</div>
+      <div style="color:${isDark ? '#94a3b8' : '#64748b'}; font-size:11px;">${data.cities[i] || ''}</div>
+    </div>`).join('');
+
+  const ambList = data.ambassadors.map(a => `<span style="display:inline-block; background:${isDark ? '#1e3a8a' : '#dbeafe'}; color:${isDark ? '#93c5fd' : '#1d4ed8'}; border-radius:4px; padding:2px 8px; font-size:11px; margin:2px 2px 2px 0;">${a}</span>`).join('');
+
+  tooltip.innerHTML = `
+    <div style="background:${isDark ? '#1e293b' : '#ffffff'}; border:0.5px solid ${isDark ? 'rgba(255,255,255,0.15)' : 'rgba(0,0,0,0.12)'}; border-radius:10px; box-shadow: 0 4px 20px rgba(0,0,0,${isDark ? '0.5' : '0.15'}); overflow:hidden;">
+      <div style="background:${isDark ? '#1e3a8a' : '#1d4ed8'}; padding:10px 14px;">
+        <div style="font-size:14px; font-weight:500; color:#fff;">${stateName}</div>
+        <div style="font-size:11px; color:rgba(255,255,255,0.75); margin-top:2px;">${count} college${count>1?'s':''} · ${ambassadorCount} ambassador${ambassadorCount>1?'s':''}</div>
+      </div>
+      <div style="padding:10px 14px; max-height:260px; overflow-y:auto;">
+        <div style="font-size:11px; font-weight:500; color:${isDark ? '#94a3b8' : '#64748b'}; margin-bottom:6px; text-transform:uppercase; letter-spacing:0.05em;">Colleges</div>
+        ${rows}
+        <div style="font-size:11px; font-weight:500; color:${isDark ? '#94a3b8' : '#64748b'}; margin-top:10px; margin-bottom:6px; text-transform:uppercase; letter-spacing:0.05em;">Ambassadors</div>
+        <div>${ambList}</div>
+      </div>
+    </div>`;
+  tooltip.style.display = 'block';
+  moveTooltip(evt);
+}
+
+function moveTooltip(evt) {
+  const vw = window.innerWidth;
+  const vh = window.innerHeight;
+  const tw = 280;
+  let x = evt.clientX + 14;
+  let y = evt.clientY + 14;
+  if (x + tw > vw - 10) x = evt.clientX - tw - 14;
+  if (y + 320 > vh - 10) y = evt.clientY - 320;
+  tooltip.style.left = x + 'px';
+  tooltip.style.top = y + 'px';
+}
+
+function hideTooltip() {
+  tooltip.style.display = 'none';
+}
+
+// Use the updated covid19india TopoJSON which includes
+// separate Jammu & Kashmir and Ladakh (post-2019 reorganization)
+// and shows complete Indian boundaries per Indian standards.
+d3.json('https://raw.githubusercontent.com/virengajera/data-covid19india/master/mapdata/india.json').then(india => {
+  const statesObj = india.objects.states;
+  const features = topojson.feature(india, statesObj).features;
+
+  // Use fitSize to auto-center and scale the map to show ALL territory
+  const projection = d3.geoMercator()
+    .fitSize([W, H * 0.95], { type: 'FeatureCollection', features: features });
+
+  const path = d3.geoPath(projection);
+
+  // Draw state boundaries
+  svg.selectAll('path')
+    .data(features)
+    .join('path')
+    .attr('d', path)
+    .attr('fill', d => {
+      const name = d.properties.st_nm;
+      const data = ambassadorData[name];
+      if (!data) return noDataColor;
+      return blueScale(data.colleges.length);
+    })
+    .attr('stroke', strokeColor)
+    .attr('stroke-width', 0.7)
+    .style('cursor', d => ambassadorData[d.properties.st_nm] ? 'pointer' : 'default')
+    .style('transition', 'fill 0.2s ease')
+    .on('mousemove', function(evt, d) {
+      const name = d.properties.st_nm;
+      if (ambassadorData[name]) {
+        d3.select(this).attr('stroke', '#f59e0b').attr('stroke-width', 1.8);
+        showTooltip(evt, name);
+      }
+    })
+    .on('mouseleave', function(evt, d) {
+      d3.select(this).attr('stroke', strokeColor).attr('stroke-width', 0.7);
+      hideTooltip();
+    });
+
+  // Draw internal borders more distinctly
+  const meshInterior = topojson.mesh(india, statesObj, (a, b) => a !== b);
+  svg.append('path')
+    .datum(meshInterior)
+    .attr('d', path)
+    .attr('fill', 'none')
+    .attr('stroke', strokeColor)
+    .attr('stroke-width', 0.5)
+    .attr('pointer-events', 'none');
+
+  // Draw the outer boundary of India with a thicker stroke
+  const meshExterior = topojson.mesh(india, statesObj, (a, b) => a === b);
+  svg.append('path')
+    .datum(meshExterior)
+    .attr('d', path)
+    .attr('fill', 'none')
+    .attr('stroke', isDark ? '#666' : '#999')
+    .attr('stroke-width', 1.2)
+    .attr('pointer-events', 'none');
+
+  window.addEventListener('mousemove', e => {
+    if (tooltip.style.display === 'block') moveTooltip(e);
+  });
+}).catch(err => {
+  document.getElementById('map-container').innerHTML = '<p style="color:var(--color-text-secondary);padding:2rem;text-align:center;">Map could not be loaded. Please check your connection.</p>';
+});
+</script>

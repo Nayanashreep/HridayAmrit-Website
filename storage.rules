@@ -1,0 +1,101 @@
+rules_version = '2';
+
+service firebase.storage {
+  match /b/{bucket}/o {
+    // Helper functions
+    function isAuthenticated() {
+      return request.auth != null;
+    }
+    
+    function isAdmin() {
+      return isAuthenticated() && 
+             request.auth.token.role in ['editor', 'super_admin'];
+    }
+    
+    function isSuperAdmin() {
+      return isAuthenticated() && 
+             request.auth.token.role == 'super_admin';
+    }
+
+    // Validate file types and sizes
+    function isValidImageFile() {
+      return request.resource.contentType.matches('image/.*') &&
+             request.resource.size < 10 * 1024 * 1024; // 10MB limit
+    }
+    
+    function isValidDocumentFile() {
+      return request.resource.contentType in [
+        'application/pdf',
+        'application/msword',
+        'application/vnd.openxmlformats-officedocument.wordprocessingml.document'
+      ] && request.resource.size < 50 * 1024 * 1024; // 50MB limit
+    }
+    
+    function isValidMediaFile() {
+      return isValidImageFile() || isValidDocumentFile();
+    }
+
+    // Public media files (articles, images, etc.)
+    match /media/{allPaths=**} {
+      // Public read access for all media files
+      allow read: if true;
+      
+      // Admin write access with file validation
+      allow write: if isAdmin() && isValidMediaFile();
+      
+      // Super admin delete access
+      allow delete: if isSuperAdmin();
+    }
+
+    // User uploads (temporary or profile images)
+    match /uploads/{userId}/{allPaths=**} {
+      // Users can read their own uploads
+      allow read: if request.auth != null && request.auth.uid == userId;
+      
+      // Users can upload their own files with validation
+      allow write: if request.auth != null && 
+                   request.auth.uid == userId && 
+                   isValidImageFile();
+      
+      // Admins can read all uploads
+      allow read: if isAdmin();
+      
+      // Super admins can manage all uploads
+      allow write, delete: if isSuperAdmin();
+    }
+
+    // Article featured images
+    match /articles/{articleId}/images/{imageId} {
+      // Public read access
+      allow read: if true;
+      
+      // Admin write access with image validation
+      allow write: if isAdmin() && isValidImageFile();
+      
+      // Super admin delete access
+      allow delete: if isSuperAdmin();
+    }
+
+    // Temporary uploads (for processing)
+    match /temp/{userId}/{allPaths=**} {
+      // Users can manage their own temporary files
+      allow read, write, delete: if request.auth != null && 
+                                 request.auth.uid == userId &&
+                                 isValidMediaFile();
+      
+      // Admins can manage all temporary files
+      allow read, write, delete: if isAdmin();
+    }
+
+    // System backups (server-side only)
+    match /backups/{allPaths=**} {
+      // No client access to backups
+      allow read, write: if false;
+    }
+
+    // Default deny rule for all other files
+    match /{allPaths=**} {
+      allow read, write: if false;
+    }
+  }
+}

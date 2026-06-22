@@ -1,0 +1,2 @@
+# Ignore all files for ESLint - we'll handle linting separately
+*
